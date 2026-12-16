@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "react-hooks", "unicorn", "import", "jsx-a11y"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "warn" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react-hooks/exhaustive-deps": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  }
+}

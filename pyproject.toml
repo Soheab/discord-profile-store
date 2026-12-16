@@ -1,0 +1,99 @@
+[project]
+name = "discord-profile-store"
+version = "0.1.0"
+description = "Save, edit and restore your Discord profiles"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.15"
+dependencies = [
+    "advanced-alchemy>=1.12.0",
+    "aiohttp>=3.14.5",
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "cryptography>=51.0.1",
+    "curl-cffi>=0.17.1",
+    "discord-py-self[speed]",
+    "jinja2>=3.1.6",
+    "litestar[standard]>=2.25.0",
+    "msgspec>=0.23.0",
+    "oauthcord-py",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn>=0.57.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+
+[tool.uv.sources]
+discord-py-self = { git = "https://github.com/dolfies/discord.py-self", rev = "1089b6c5820ae73d74976818c9feb4ff1f7b77c7" }
+oauthcord-py = { git = "https://github.com/Soheab/oauthcord.py", rev = "0bf7360631bf1fc3b2c6da2c6fac95aed7947e3c" }
+
+[dependency-groups]
+dev = [
+    "asyncpg-stubs>=0.31.3",
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py315"
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "DTZ", "T20", "PIE", "PT",
+    "RET", "SIM", "TC", "PTH", "ASYNC", "S", "LOG", "G", "ERA", "PERF", "FURB",
+    "RUF", "D",
+]
+ignore = [
+    "E501",  # line-too-long: the formatter owns line length
+    "S101",  # assert: used for type narrowing
+    "D100",  # undocumented-public-module: no module docstrings here
+    "D104",  # undocumented-public-package
+    "D105",  # undocumented-magic-method
+    "D106",  # undocumented-public-nested-class: the Repo classes in services
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "D",     # docstrings
+    "S105",  # hardcoded-password-string
+    "S106",  # hardcoded-password-argument
+    "S311",  # suspicious-non-cryptographic-random-usage
+]
+# Alembic names revision files after their date, so they can't be identifiers.
+"src/app/db/migrations/versions/*" = ["N999"]
+
+[tool.ruff.lint.flake8-type-checking]
+# Litestar reads handler annotations at runtime, so these must stay real imports.
+runtime-evaluated-base-classes = ["litestar.Controller", "msgspec.Struct"]
+quote-annotations = false
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
+
+[tool.ty.environment]
+python-version = "3.15"
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.terminal]
+error-on-warning = true

@@ -1,0 +1,122 @@
+# Copy this file to app.toml and fill in real values. app.toml is gitignored
+# Keep it outside version control.
+
+[app]
+# dev_mode = true relaxes cookie security for plain-HTTP localhost use and
+# names the cookie "session-dev". In production (dev_mode = false) the cookie
+# is "__Host-session" with Secure, and HTTPS is required.
+dev_mode = true
+# Optional URL prefix when mounted under a subpath behind a reverse proxy
+# (e.g. "/discordprofiles"). Leave empty when served at the domain root.
+base_path = ""
+
+[database]
+# PostgreSQL connection. The database and role are created by
+# scripts/pg_setup.sql (run once on the host as the postgres superuser).
+# Use the password you set for the application role with psql.
+host = "127.0.0.1"
+port = 5432
+name = "profile_store"
+user = "profile_store"
+password = "set-a-strong-password"
+# "prefer" is fine over a trusted private link; use "require" once TLS is set up.
+sslmode = "prefer"
+
+[discord_oauth]
+# From https://discord.com/developers/applications -> your app -> OAuth2.
+client_id = "000000000000000000"
+client_secret = "your-client-secret"
+# Must exactly match a redirect URI configured on the Discord application.
+redirect_uri = "http://127.0.0.1:8000/auth/callback"
+# Minimum scopes: `identify` for login identity, `guilds` so the basic guild
+# list (id/name/icon) can be captured at login without needing the user-token
+# client. Add further scopes only when a feature genuinely requires them.
+scopes = ["identify", "guilds"]
+
+[session]
+# cookie_name/secure defaults follow dev_mode; only set them explicitly in
+# development. max_age is 30 days.
+max_age_seconds = 2592000
+# How often (at most) a session's last_used_at timestamp is written back.
+last_used_throttle_seconds = 900
+# Lifetime of a pending OAuth2 login attempt (the `state` value).
+oauth_state_ttl_seconds = 600
+# Local path the browser is sent to after a successful login.
+post_login_redirect = "/"
+
+[rate_limits]
+# Requests allowed per window, per client address, per endpoint.
+login_limit = 10
+login_window_seconds = 60
+callback_limit = 10
+callback_window_seconds = 60
+token_submit_limit = 5
+token_submit_window_seconds = 300
+account_delete_limit = 3
+account_delete_window_seconds = 3600
+# Applying a profile/layout to Discord (stays under Discord's own limits).
+profile_apply_limit = 10
+profile_apply_window_seconds = 60
+# Snapshot writes: create/edit/delete/import (protects the local DB).
+profile_write_limit = 30
+profile_write_window_seconds = 60
+analytics_limit = 60
+analytics_window_seconds = 60
+
+[discord]
+# Requests to Discord's REST API, made with each user's own token over one
+# shared connection pool. No gateway connection is ever opened.
+request_timeout_seconds = 15.0
+# Rate-limit waits up to this long are retried once; longer ones are shown
+# to the user as an error instead of stalling the page.
+max_rate_limit_wait_seconds = 3.0
+# How long guild lists / server tags, and collectibles / recent avatars /
+# member profiles, are cached per user.
+guild_cache_ttl_seconds = 300
+profile_options_cache_ttl_seconds = 60
+# Drop a user's decrypted token and cached Discord data after this much
+# inactivity; it is reloaded on their next request that needs it.
+account_idle_timeout_seconds = 900
+
+[analytics]
+# First-party, server-side product events only. No third-party scripts/cookies.
+enabled = true
+# 13 months; adjust only after documenting the operational need.
+raw_event_retention_days = 395
+# Local Discord IDs allowed to view /admin/analytics. Keep this list empty by default.
+admin_discord_user_ids = []
+# Optional dedicated Discord webhook for anonymous page-load summaries.
+visit_webhook_url = ""
+visit_webhook_interval_seconds = 300.0
+visit_webhook_timeout_seconds = 10.0
+
+[limits]
+# Caps on how many saved snapshots a user may keep, to bound DB/storage use.
+# Set any of these to 0 to disable that particular cap.
+max_global_profiles = 25
+max_guild_profiles_per_guild = 10
+# Global snapshots plus every per-guild layout across all servers combined.
+max_total_profiles = 100
+
+[security]
+# AES-256-GCM key for encrypting stored Discord user tokens at rest.
+# Generate: uv run python -c "import os, base64; print(base64.b64encode(os.urandom(32)).decode())"
+user_token_encryption_key = "base64-encoded-32-bytes"
+user_token_encryption_key_version = 1
+# Exact origins allowed for state-changing requests (CSRF) and credentialed
+# CORS. No wildcards.
+allowed_origins = ["http://127.0.0.1:8000", "http://localhost:8000"]
+# Kill switch for everything that touches the Discord user-token integration
+# (token submission, profile apply/extract). OAuth2 login and snapshot
+# viewing/editing keep working when this is false.
+enable_user_token_operations = false
+# Expose the developer-facing API Console. When false, its navigation link
+# and routes are unavailable.
+enable_api_console = false
+# Basic shape limits for submitted Discord user tokens, and the max size of
+# the token-submission request body.
+token_min_length = 40
+token_max_length = 300
+max_token_body_bytes = 4096
+# Largest request body accepted anywhere else (image uploads, share files).
+max_request_body_bytes = 33554432

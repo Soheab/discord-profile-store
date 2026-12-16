@@ -1,0 +1,35 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local runtime database
+profiles.db
+profiles.db-shm
+profiles.db-wal
+
+# Local secrets/config (OAuth client secret, encryption key)
+app.toml
+
+# Legacy file-based token store (no longer written; keep out of git)
+accounts.env
+accounts.key
+old-accounts.env
+
+# Database backups made before migrations
+*.db.bak
+
+# Front-end build output (npm run build in frontend/)
+src/app/static/app/
+frontend/node_modules/
+
+# Local agent/editor settings
+.claude/
+AGENTS.md
+HANDOFF.md
