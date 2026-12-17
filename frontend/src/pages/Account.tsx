@@ -17,6 +17,7 @@ export function AccountPage() {
   const [token, setToken] = useState("");
   const [acceptRisk, setAcceptRisk] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const refreshAccount = async () => {
     await Promise.all([
@@ -30,7 +31,8 @@ export function AccountPage() {
     onSuccess: async () => {
       setToken("");
       setAcceptRisk(false);
-      setNotice("Discord user token saved and verified.");
+      setEditing(false);
+      setNotice("Token saved. Discord accepted it.");
       await refreshAccount();
     },
   });
@@ -38,7 +40,8 @@ export function AccountPage() {
   const removeToken = useMutation({
     mutationFn: api.removeToken,
     onSuccess: async () => {
-      setNotice("Discord user token removed.");
+      setNotice("Token removed.");
+      setEditing(false);
       await refreshAccount();
     },
   });
@@ -95,69 +98,113 @@ export function AccountPage() {
 
       <Section
         title="Discord user token"
-        description="Required to read and update your live Discord profile. Your token is encrypted at rest with AES-256-GCM and must belong to the same Discord account you signed in with."
+        description="We use this to read and change your live Discord profile. It has to belong to the account you signed in with, and it's stored encrypted (AES-256-GCM)."
       >
-        <Text variant="body-sm/normal">
-          Status:{" "}
-          <strong>
-            {data.token.configured ? `Configured (${data.token.validation_status ?? "unknown"})` : "Not configured"}
-          </strong>
-          {data.token.updated_at !== null && ` · Updated ${formatDate(data.token.updated_at)}`}
-        </Text>
-
-        {!data.token_operations_enabled ? (
-          <InlineNotice
-            type="warning"
-            message="User token operations are currently disabled on this instance."
-          />
-        ) : (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (token.trim() !== "" && acceptRisk) {
-                setNotice(null);
-                saveToken.mutate();
-              }
-            }}
-          >
-            <Stack gap={12}>
-              <TextInput
-                label={data.token.configured ? "Replace Discord user token" : "Discord user token"}
-                type="password"
-                autoComplete="off"
-                placeholder="Paste your Discord user token"
-                value={token}
-                onChange={setToken}
-              />
-              <Checkbox
-                label="I understand that automating a Discord user account may violate Discord's Terms of Service and I accept the risk."
-                checked={acceptRisk}
-                onChange={setAcceptRisk}
-              />
-              <Stack direction="horizontal" gap={8} wrap>
-                <Button
-                  type="submit"
-                  text={data.token.configured ? "Update token" : "Save token"}
-                  disabled={token.trim() === "" || !acceptRisk}
-                  loading={saveToken.isPending}
-                />
-                {data.token.configured && (
+        {(() => {
+          const status = data.token.validation_status ?? "unknown";
+          const configured = data.token.configured;
+          const label = !configured
+            ? "Not set"
+            : ({ valid: "Working", invalid: "Rejected by Discord", undecryptable: "Can't be read" } as Record<string, string>)[status] ?? "Not checked yet";
+          const tone = !configured ? "muted" : status === "valid" ? "ok" : status === "unknown" ? "muted" : "bad";
+          const hint = !configured
+            ? "Add a token to load and update your live profile."
+            : status === "invalid"
+              ? "Discord no longer accepts this token. You probably logged out or changed your password. Paste a fresh one."
+              : status === "undecryptable"
+                ? "The stored token can't be decrypted anymore. Paste it again."
+                : null;
+          return (
+            <div className="token-status">
+              <div className="token-status-info">
+                <Text variant="body-sm/semibold">
+                  <span className={`token-dot token-dot-${tone}`} aria-hidden="true" />
+                  {label}
+                </Text>
+                <Text variant="body-xs/normal" color="text-muted">
+                  {data.token.updated_at !== null ? `Saved ${formatDate(data.token.updated_at)}` : "No token saved"}
+                </Text>
+                {hint !== null && <Text variant="body-xs/normal" color="text-muted">{hint}</Text>}
+              </div>
+              {configured && data.token_operations_enabled && !editing && (
+                <Stack direction="horizontal" gap={8} wrap>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    text="Replace"
+                    onClick={() => {
+                      setNotice(null);
+                      setEditing(true);
+                    }}
+                  />
                   <ConfirmButton
-                    text="Remove token"
-                    confirmText="Forget your stored Discord user token? Your saved snapshots will stay."
+                    text="Remove"
+                    confirmText="Delete your stored token? Your saved snapshots stay."
                     loading={removeToken.isPending}
                     onConfirm={() => {
                       setNotice(null);
                       removeToken.mutate();
                     }}
                   />
-                )}
+                </Stack>
+              )}
+            </div>
+          );
+        })()}
+
+        {!data.token_operations_enabled ? (
+          <InlineNotice type="warning" message="Token changes are turned off on this instance right now." />
+        ) : (
+          (editing || !data.token.configured) && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (token.trim() !== "" && acceptRisk) {
+                  setNotice(null);
+                  saveToken.mutate();
+                }
+              }}
+            >
+              <Stack gap={12}>
+                <TextInput
+                  label={data.token.configured ? "New token" : "Token"}
+                  type="password"
+                  autoComplete="off"
+                  placeholder="Paste your token here"
+                  value={token}
+                  onChange={setToken}
+                />
+                <Checkbox
+                  label="I know that automating a user account is against Discord's Terms of Service and could get it banned."
+                  checked={acceptRisk}
+                  onChange={setAcceptRisk}
+                />
+                <Stack direction="horizontal" gap={8} wrap>
+                  <Button
+                    type="submit"
+                    text={data.token.configured ? "Save new token" : "Save token"}
+                    disabled={token.trim() === "" || !acceptRisk}
+                    loading={saveToken.isPending}
+                  />
+                  {data.token.configured && (
+                    <Button
+                      variant="secondary"
+                      text="Cancel"
+                      onClick={() => {
+                        setEditing(false);
+                        setToken("");
+                        setAcceptRisk(false);
+                        saveToken.reset();
+                      }}
+                    />
+                  )}
+                </Stack>
               </Stack>
-              {saveToken.isError && <InlineNotice type="critical" message={errorMessage(saveToken.error)} />}
-              {removeToken.isError && <InlineNotice type="critical" message={errorMessage(removeToken.error)} />}
-            </Stack>
-          </form>
+            </form>
+          )
         )}
+        {saveToken.isError && <InlineNotice type="critical" message={errorMessage(saveToken.error)} />}
+        {removeToken.isError && <InlineNotice type="critical" message={errorMessage(removeToken.error)} />}
       </Section>
 
       <Section collapsible title="Active sessions">

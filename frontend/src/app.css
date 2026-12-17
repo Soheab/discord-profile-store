@@ -1665,3 +1665,35 @@ html[data-motion="reduce"] .collapsible-panel > summary > svg { transition: none
 }
 
 .profile-replay { margin-top: 8px; }
+
+.token-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--background-mod-subtle, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.token-status-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.token-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.token-dot-ok { background: #23a55a; }
+.token-dot-bad { background: #f23f43; }
+.token-dot-muted { background: #80848e; }
