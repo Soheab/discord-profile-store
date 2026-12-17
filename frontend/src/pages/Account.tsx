@@ -98,7 +98,12 @@ export function AccountPage() {
 
       <Section
         title="Discord user token"
-        description="We use this to read and change your live Discord profile. It has to belong to the account you signed in with, and it's stored encrypted (AES-256-GCM)."
+        description={
+          <>
+            We use this to read and change your live Discord profile. It has to belong to the account you signed in
+            with, and it&apos;s stored encrypted (<a href="https://en.wikipedia.org/wiki/Galois/Counter_Mode" target="_blank" rel="noreferrer">AES-256-GCM</a>).
+          </>
+        }
       >
         {(() => {
           const status = data.token.validation_status ?? "unknown";

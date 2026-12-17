@@ -202,7 +202,7 @@ export function AboutPage() {
           </Text>
           <Text variant="body-sm/normal">
             <strong>Your user token:</strong> If you add one, the server checks that it belongs to the same Discord
-            account you logged in with, encrypts it with AES-256-GCM, and never logs it, sends it back to the browser,
+            account you logged in with, encrypts it with <a href="https://en.wikipedia.org/wiki/Galois/Counter_Mode" target="_blank" rel="noreferrer">AES-256-GCM</a>, and never logs it, sends it back to the browser,
             or shares it with anyone.
           </Text>
           <Text variant="body-sm/normal">

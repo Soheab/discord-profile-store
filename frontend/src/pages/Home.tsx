@@ -210,7 +210,7 @@ function LandingHome() {
         </div>
         <Text variant="body-sm/normal" color="text-muted">
           If you choose to add a Discord user token, the server checks that it belongs to the same Discord account you
-          signed in with, encrypts it at rest with AES-256-GCM, and never logs it or sends it back to the browser. The
+          signed in with, encrypts it at rest with <a href="https://en.wikipedia.org/wiki/Galois/Counter_Mode" target="_blank" rel="noreferrer">AES-256-GCM</a>, and never logs it or sends it back to the browser. The
           backend never opens a Discord gateway connection and only sends HTTPS requests when you click refresh, save,
           or apply.
         </Text>
