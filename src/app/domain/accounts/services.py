@@ -176,7 +176,9 @@ class UserTokenService:
         return account
 
     def _decrypt(self, credential: DiscordCredential) -> str:
-        return self._crypto.decrypt(credential.encrypted_token, credential.nonce, credential.key_version)
+        return self._crypto.decrypt(
+            credential.encrypted_token, credential.nonce, credential.key_version, credential.user_id
+        )
 
     async def get_status(self, user_id: int) -> TokenState:
         """Describe the stored token for the account page, without the token."""
@@ -209,7 +211,7 @@ class UserTokenService:
                 "you logged in with. Use a token for your own account."
             )
 
-        encrypted = self._crypto.encrypt(token)
+        encrypted = self._crypto.encrypt(token, user.id)
         del token
         self._accounts.put(user.id, account)
         await self._credentials.create(

@@ -55,7 +55,7 @@ async def test_store_token_encrypted_at_rest(client: Client, mock_discord_login:
     assert FAKE_TOKEN not in str(rows[0])
     assert rows[0]["status"] == TokenStatus.VALID.name
     crypto = CredentialCrypto(TEST_KEY, 1)
-    assert crypto.decrypt(rows[0]["encrypted_token"], rows[0]["nonce"], rows[0]["key_version"]) == FAKE_TOKEN
+    assert crypto.decrypt(rows[0]["encrypted_token"], rows[0]["nonce"], rows[0]["key_version"], rows[0]["user_id"]) == FAKE_TOKEN
 
 
 async def test_token_must_be_removed_before_a_new_one_is_stored(client: Client, mock_discord_login: None) -> None:
@@ -113,19 +113,23 @@ async def test_each_user_own_token_and_deletion_isolated(
 
 async def test_crypto_fails_closed() -> None:
     crypto = CredentialCrypto(TEST_KEY, 1)
-    encrypted = crypto.encrypt("secret-token")
+    encrypted = crypto.encrypt("secret-token", 1)
+    assert crypto.decrypt(encrypted.ciphertext, encrypted.nonce, encrypted.key_version, 1) == "secret-token"
     with pytest.raises(CredentialDecryptionError):
-        CredentialCrypto(bytes(32), 1).decrypt(encrypted.ciphertext, encrypted.nonce, encrypted.key_version)
+        CredentialCrypto(bytes(32), 1).decrypt(encrypted.ciphertext, encrypted.nonce, encrypted.key_version, 1)
     tampered = bytes([encrypted.ciphertext[0] ^ 1]) + encrypted.ciphertext[1:]
     with pytest.raises(CredentialDecryptionError):
-        crypto.decrypt(tampered, encrypted.nonce, encrypted.key_version)
+        crypto.decrypt(tampered, encrypted.nonce, encrypted.key_version, 1)
     with pytest.raises(CredentialDecryptionError):
-        crypto.decrypt(encrypted.ciphertext, encrypted.nonce, key_version=2)
+        crypto.decrypt(encrypted.ciphertext, encrypted.nonce, 2, 1)
+    # Copied onto another user's row, it must not decrypt.
+    with pytest.raises(CredentialDecryptionError):
+        crypto.decrypt(encrypted.ciphertext, encrypted.nonce, encrypted.key_version, 2)
 
 
 async def test_unique_nonces() -> None:
     crypto = CredentialCrypto(TEST_KEY, 1)
-    assert len({crypto.encrypt("t").nonce for _ in range(50)}) == 50
+    assert len({crypto.encrypt("t", 1).nonce for _ in range(50)}) == 50
 
 
 async def test_feature_flag_disables_token_operations(disabled_tokens_client: Client) -> None:
